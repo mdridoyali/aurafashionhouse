@@ -55,6 +55,7 @@ export function Header({
       </div> */}
 
       {/* Main Header Bar */}
+        {/* Main Header Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
      
 <div className="flex items-center gap-3">
