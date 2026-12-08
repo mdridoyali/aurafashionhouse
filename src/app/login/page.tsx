@@ -11,11 +11,14 @@ import {
 import { getFirebaseClientAuth, googleAuthProvider, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { useStore } from "@/components/providers/StoreProviders";
 
+import { AuthShell, PasswordField } from "@/components/auth/AuthShell";
+import { authMessage, exchangeFirebaseSession, safeNext } from "@/lib/auth/client-session";
+import type { User } from "firebase/auth";
+
 function LoginForm() {
   const router = useRouter();
   const sp = useSearchParams();
-  const requestedPath = sp.get("next");
-  const nextPath = requestedPath && /^\/(?![\/\\])/.test(requestedPath) && !/[\\\u0000-\u001f\u007f]/.test(requestedPath) ? requestedPath : "/account";
+  const nextPath = safeNext(sp.get("next"));
   const { refreshAuthAndCart, toast } = useStore();
 
   const [email, setEmail] = useState("");
@@ -24,19 +27,11 @@ function LoginForm() {
   const [error, setError] = useState("");
   const [needsVerify, setNeedsVerify] = useState(false);
 
-  const exchangeSession = async (idToken: string) => {
-    const res = await fetch("/api/auth/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      throw new Error(json.error || "Sign in failed.");
-    }
+  const exchangeSession = async (user: User) => {
+    const session = await exchangeFirebaseSession(user);
     await refreshAuthAndCart();
     toast("Welcome back to AURA!");
-    router.push(nextPath);
+    router.replace(nextPath ?? (session.role === "admin" || session.role === "moderator" ? "/dashboard" : "/account"));
     router.refresh();
   };
 
@@ -57,10 +52,9 @@ function LoginForm() {
       if (!cred.user.emailVerified) {
         setNeedsVerify(true);
       }
-      const idToken = await cred.user.getIdToken(true);
-      await exchangeSession(idToken);
+      await exchangeSession(cred.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid email or password.");
+      setError(authMessage(err, "Could not sign in. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -76,10 +70,9 @@ function LoginForm() {
     try {
       const auth = getFirebaseClientAuth();
       const cred = await signInWithPopup(auth, googleAuthProvider);
-      const idToken = await cred.user.getIdToken(true);
-      await exchangeSession(idToken);
+      await exchangeSession(cred.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign in failed.");
+      setError(authMessage(err, "Google sign-in failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -98,15 +91,15 @@ function LoginForm() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-14">
-      <div className="border border-neutral-200 rounded-2xl p-6 sm:p-8 bg-white shadow-sm space-y-6">
+    <AuthShell loading={loading ? "Signing you in…" : undefined}>
+      <div className="space-y-6">
         <div className="text-center">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">AURA Fashion House</p>
-          <h1 className="text-2xl font-bold mt-1">Sign In</h1>
+          <h1 className="text-3xl font-bold mt-2">Sign In</h1>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+          <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -126,37 +119,33 @@ function LoginForm() {
 
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">Email</label>
+            <label htmlFor="email" className="block text-xs font-medium text-neutral-700 mb-1">Email</label>
             <input
+              id="email"
+              name="email"
+              autoComplete="email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-700/30"
             />
           </div>
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-neutral-700">Password</label>
+              <label htmlFor="password" className="text-xs font-medium text-neutral-700">Password</label>
               <Link href="/forgot-password" className="text-xs text-[#c2410c] hover:underline">
                 Forgot password?
               </Link>
             </div>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm"
-            />
+            <PasswordField value={password} onChange={setPassword} />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-semibold disabled:opacity-60"
+            className="w-full py-3 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-semibold disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
@@ -179,12 +168,12 @@ function LoginForm() {
 
         <p className="text-center text-xs text-neutral-600">
           New to AURA?{" "}
-          <Link href="/register" className="text-[#c2410c] font-semibold hover:underline">
+          <Link href={nextPath ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"} className="text-[#c2410c] font-semibold hover:underline">
             Create an account
           </Link>
         </p>
       </div>
-    </div>
+    </AuthShell>
   );
 }
 

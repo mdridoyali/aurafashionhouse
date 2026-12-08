@@ -73,6 +73,37 @@ export default function DashboardOrdersPage() {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("");
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
+  const [orderCounts, setOrderCounts] = useState<Record<string, number>>({});
+  const [countsRefresh, setCountsRefresh] = useState(0);
+
+  // Use database totals, not the paginated order list or active filters.
+  useEffect(() => {
+    const controller = new AbortController();
+    const statuses = ["", ...ORDER_STATUS_SEQUENCE];
+    void Promise.allSettled(
+      statuses.map(async (status) => {
+        const params = new URLSearchParams({ scope: "staff", limit: "1" });
+        if (status) params.set("status", status);
+        const res = await fetch(`/api/orders?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok || !Number.isSafeInteger(json.data?.total) || json.data.total < 0) {
+          throw new Error("Could not load order count.");
+        }
+        return { status, total: json.data.total as number };
+      })
+    ).then((results) => {
+      if (controller.signal.aborted) return;
+      const counts: Record<string, number> = {};
+      for (const result of results) {
+        if (result.status === "fulfilled") counts[result.value.status] = result.value.total;
+      }
+      setOrderCounts(counts);
+    });
+    return () => controller.abort();
+  }, [countsRefresh]);
 
   const loadOrders = useCallback(
     async (signal?: AbortSignal) => {
@@ -156,6 +187,7 @@ export default function DashboardOrdersPage() {
       return;
     }
     toast(`Order updated to ${nextStatus}`);
+    setCountsRefresh((previous) => previous + 1);
     void loadOrders();
   };
 
@@ -165,7 +197,7 @@ export default function DashboardOrdersPage() {
       text:
         decision === "rejected"
           ? "Rejecting payment cancels this order and restores stock."
-          : "Order will be marked as Paid and Confirmed.",
+          : "Payment will be marked as Paid. Pending orders will be confirmed.",
       input: decision === "rejected" ? "text" : undefined,
       inputPlaceholder: "Reason for rejection (e.g. TrxID not found)",
       icon: decision === "paid" ? "question" : "warning",
@@ -177,7 +209,12 @@ export default function DashboardOrdersPage() {
     const res = await fetch(`/api/staff/orders/${orderId}/payment`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision, note: confirm.value }),
+      body: JSON.stringify({
+        decision,
+        ...(decision === "rejected" && typeof confirm.value === "string"
+          ? { note: confirm.value.trim().slice(0, 300) }
+          : {}),
+      }),
     });
     const json = await res.json();
     if (!res.ok) {
@@ -185,6 +222,7 @@ export default function DashboardOrdersPage() {
       return;
     }
     toast(decision === "paid" ? "Payment verified!" : "Payment rejected & stock restored.", "info");
+    setCountsRefresh((previous) => previous + 1);
     void loadOrders();
   };
 
@@ -220,6 +258,7 @@ export default function DashboardOrdersPage() {
       return;
     }
     toast(`Exchange ${decision}`);
+    setCountsRefresh((previous) => previous + 1);
     void loadOrders();
   };
 
@@ -235,30 +274,36 @@ export default function DashboardOrdersPage() {
       </div>
 
       {/* Serial Order Status Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto pt-2 pr-2 pb-1">
         <button
           type="button"
           onClick={() => setStatusFilter("")}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition ${
+          className={`relative shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition ${
             statusFilter === ""
               ? "bg-neutral-950 text-white border-neutral-950"
               : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
           }`}
         >
           All Orders
+          <span className="absolute -right-1.5 -top-1.5 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums" aria-label={`${orderCounts[""] ?? "Unknown"} orders`}>
+            {orderCounts[""] ?? "–"}
+          </span>
         </button>
         {ORDER_STATUS_SEQUENCE.map((status) => (
           <button
             key={status}
             type="button"
             onClick={() => setStatusFilter(status)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition ${
+            className={`relative shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize border whitespace-nowrap transition ${
               statusFilter === status
                 ? getTabActiveClass(status)
                 : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
             }`}
           >
             {status}
+          <span className="absolute -right-1.5 -top-1.5 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums" aria-label={`${orderCounts[status] ?? "Unknown"} orders`}>
+            {orderCounts[status] ?? "–"}
+          </span>
           </button>
         ))}
       </div>

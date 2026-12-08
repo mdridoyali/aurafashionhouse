@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { BusinessRuleError } from "@/lib/api-response";
 import { connectDB } from "@/lib/db";
 import { getFirebaseAdminAuth, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import { env } from "@/lib/env";
@@ -47,9 +48,10 @@ export async function syncFirebaseUserToMongo(params: {
   await connectDB();
   const normalizedEmail = params.email.trim().toLowerCase();
 
-  let user = await User.findOne({
-    $or: [{ firebaseUid: params.uid }, { email: normalizedEmail }],
-  });
+  let user = await User.findOne({ firebaseUid: params.uid });
+  if (!user && await User.exists({ email: normalizedEmail })) {
+    throw new BusinessRuleError("This email is linked to another account. Please contact support to recover access.", 409);
+  }
 
   const shouldBootstrapAdmin =
     Boolean(env.initialAdminEmail) &&
@@ -82,10 +84,7 @@ export async function syncFirebaseUserToMongo(params: {
   }
 
   let dirty = false;
-  if (user.firebaseUid !== params.uid) {
-    user.firebaseUid = params.uid;
-    dirty = true;
-  }
+
   if (user.emailVerified !== params.emailVerified) {
     user.emailVerified = params.emailVerified;
     dirty = true;

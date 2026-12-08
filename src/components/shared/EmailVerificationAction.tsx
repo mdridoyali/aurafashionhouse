@@ -8,6 +8,8 @@ import { sendEmailVerification } from "firebase/auth";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { useStore } from "@/components/providers/StoreProviders";
 
+import { authMessage, exchangeFirebaseSession } from "@/lib/auth/client-session";
+
 export function EmailVerificationAction({
   email,
   onVerified,
@@ -33,7 +35,7 @@ export function EmailVerificationAction({
     try {
       const auth = getFirebaseClientAuth();
       await auth.authStateReady();
-      if (!auth.currentUser) {
+      if (!auth.currentUser || auth.currentUser.email?.toLowerCase() !== email.toLowerCase()) {
         setNeedsRelogin(true);
         toast("Please sign in again to resend the verification email.", "info");
         return;
@@ -42,9 +44,7 @@ export function EmailVerificationAction({
       toast(`Verification email sent to ${email}. Please check inbox & spam!`);
     } catch (err) {
       toast(
-        err instanceof Error
-          ? err.message
-          : "Could not send verification email right now. Try again shortly.",
+        authMessage(err, "Could not send verification email right now. Try again shortly."),
         "error"
       );
     } finally {
@@ -58,15 +58,10 @@ export function EmailVerificationAction({
       if (isFirebaseClientConfigured()) {
         const auth = getFirebaseClientAuth();
         await auth.authStateReady();
-        if (auth.currentUser) {
+        if (auth.currentUser && auth.currentUser.email?.toLowerCase() === email.toLowerCase()) {
           await auth.currentUser.reload();
           if (auth.currentUser.emailVerified) {
-            const idToken = await auth.currentUser.getIdToken(true);
-            await fetch("/api/auth/session", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ idToken }),
-            });
+            await exchangeFirebaseSession(auth.currentUser);
           }
         }
       }

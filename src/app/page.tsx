@@ -24,6 +24,8 @@ import { HomeTabsSection } from "@/components/storefront/HomeTabsSection";
 import { ProductCarouselSection } from "@/components/storefront/ProductCarouselSection";
 import type { CategoryTileData, ProductCardData } from "@/types/store";
 
+import { HomeFaq } from "@/components/storefront/HomeFaq";
+
 export const dynamic = "force-dynamic";
 
 interface HomeReviewItem {
@@ -419,17 +421,19 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <HomeFaq inside={insideDhakaCharge} outside={outsideDhakaCharge} />
+
       {/* Pre-Footer Order & Delivery Callout */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
-        <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="rounded-3xl bg-neutral-950 text-white p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#c2410c]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-orange-300">
               Ready to Upgrade Your Wardrobe?
             </p>
-            <h3 className="text-xl font-bold text-neutral-950">
+            <h3 className="text-2xl sm:text-3xl font-bold text-white">
               Order with Cash on Delivery, bKash, or Nagad
             </h3>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-neutral-300">
               Flat ৳{insideDhakaCharge} Inside Dhaka • ৳{outsideDhakaCharge} Nationwide • Track any
               order anytime.
             </p>
@@ -437,13 +441,13 @@ export default async function HomePage() {
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
               href="/shop"
-              className="px-5 py-2.5 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-semibold transition"
+              className="px-5 py-2.5 rounded-full bg-white hover:bg-orange-50 text-neutral-950 text-sm font-semibold transition"
             >
               Start Shopping
             </Link>
             <Link
               href="/track-order"
-              className="px-5 py-2.5 rounded-full border border-neutral-300 bg-white hover:border-neutral-950 text-sm font-semibold transition"
+              className="px-5 py-2.5 rounded-full border border-neutral-500 hover:border-white text-white text-sm font-semibold transition"
             >
               Track Order
             </Link>

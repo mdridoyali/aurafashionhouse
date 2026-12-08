@@ -5,6 +5,8 @@ import Link from "next/link";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
+import { authMessage } from "@/lib/auth/client-session";
+
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -24,7 +26,7 @@ export default function ForgotPasswordPage() {
       await sendPasswordResetEmail(auth, email.trim());
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send reset email.");
+      setError(authMessage(err, "Could not send reset email."));
     } finally {
       setLoading(false);
     }
