@@ -1,3 +1,4 @@
+import { invalidatePublicTaxonomy } from "@/lib/storefront-data";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -97,6 +98,7 @@ export async function PATCH(
     existing.isActive = parsed.isActive;
 
     await existing.save();
+    invalidatePublicTaxonomy();
     return jsonOk({ product: existing });
   } catch (err) {
     return handleApiError(err);
@@ -123,6 +125,7 @@ export async function DELETE(
       product.isDeleted = true;
       product.isActive = false;
       await product.save();
+      invalidatePublicTaxonomy();
       return jsonOk({ softDeleted: true });
     }
 
@@ -132,6 +135,7 @@ export async function DELETE(
       }
     }
     await Product.deleteOne({ _id: product._id });
+    invalidatePublicTaxonomy();
     return jsonOk({ deleted: true });
   } catch (err) {
     return handleApiError(err);

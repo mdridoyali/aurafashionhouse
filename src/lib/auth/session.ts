@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BusinessRuleError } from "@/lib/api-response";
@@ -167,6 +168,8 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   }
 }
 
+export const getPageUser = cache(getCurrentUser);
+
 export async function requireAuthForApi(): Promise<SessionUser | null> {
   return getCurrentUser();
 }
@@ -184,7 +187,7 @@ export async function requireAdminForApi(): Promise<SessionUser | null> {
 }
 
 export async function requireUserPage(redirectTo = "/login"): Promise<SessionUser> {
-  const user = await getCurrentUser();
+  const user = await getPageUser();
   if (!user) {
     redirect(redirectTo);
   }
@@ -192,7 +195,7 @@ export async function requireUserPage(redirectTo = "/login"): Promise<SessionUse
 }
 
 export async function requireStaffPage(): Promise<SessionUser> {
-  const user = await getCurrentUser();
+  const user = await getPageUser();
   if (!user) {
     redirect("/login?next=/dashboard");
   }
@@ -203,7 +206,7 @@ export async function requireStaffPage(): Promise<SessionUser> {
 }
 
 export async function requireAdminPage(): Promise<SessionUser> {
-  const user = await getCurrentUser();
+  const user = await getPageUser();
   if (!user) {
     redirect("/login?next=/dashboard/users");
   }

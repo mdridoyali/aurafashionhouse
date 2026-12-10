@@ -207,7 +207,7 @@ export function ProductDetailClient({
               alt={product.name}
               fill
               priority
-              sizes="(max-width: 1024px) 100vw, 55vw"
+              sizes="(max-width: 1023px) 100vw, (max-width: 1279px) 55vw, 700px"
               className="object-cover"
             />
           </div>

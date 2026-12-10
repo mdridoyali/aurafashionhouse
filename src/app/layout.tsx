@@ -3,12 +3,8 @@ import "./globals.css";
 import { StoreProviders } from "@/components/providers/StoreProviders";
 import { Header } from "@/components/storefront/Header";
 import { Footer } from "@/components/storefront/Footer";
-import { getCurrentUser } from "@/lib/auth/session";
-import { connectDB } from "@/lib/db";
-import { Category } from "@/models/Category";
-import { Product } from "@/models/Product";
-import { getOrCreateStoreSettings } from "@/models/StoreSettings";
-import { serializeDoc } from "@/lib/format";
+import { getPageUser } from "@/lib/auth/session";
+import { getPublicTaxonomy, getRequestStoreSettings } from "@/lib/storefront-data";
 import { env } from "@/lib/env";
 import type { CategoryTileData, ClientUser, StoreSettingsPublic } from "@/types/store";
 
@@ -55,23 +51,10 @@ async function getLayoutShellData(): Promise<{
   settings: StoreSettingsPublic;
 }> {
   try {
-    const [sessionUser] = await Promise.all([getCurrentUser(), connectDB()]);
-    const [rawCategories, counts, settingsDoc] = await Promise.all([
-      Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
-      Product.aggregate<{ _id: string; count: number }>([
-        { $match: { isDeleted: false, isActive: true } },
-        { $group: { _id: "$category", count: { $sum: 1 } } },
-      ]),
-      getOrCreateStoreSettings(),
+    const [sessionUser, taxonomy, settings] = await Promise.all([
+      getPageUser(), getPublicTaxonomy(), getRequestStoreSettings(),
     ]);
-
-    const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
-    const visibleCategories = rawCategories
-      .map((c) => ({
-        ...c,
-        productCount: countMap.get(c._id.toString()) ?? 0,
-      }))
-      .filter((c) => c.productCount > 0 || Boolean(c.parent));
+    const visibleCategories = taxonomy.categories.filter(c => (c.productCount ?? 0) > 0 || Boolean(c.parent));
 
     return {
       user: sessionUser
@@ -85,8 +68,8 @@ async function getLayoutShellData(): Promise<{
             role: sessionUser.role,
           }
         : null,
-      categories: serializeDoc(visibleCategories) as unknown as CategoryTileData[],
-      settings: serializeDoc(settingsDoc) as unknown as StoreSettingsPublic,
+      categories: visibleCategories,
+      settings: settings,
     };
   } catch {
     return { user: null, categories: [], settings: FALLBACK_SETTINGS };

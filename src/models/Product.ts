@@ -133,6 +133,8 @@ const ProductSchema = new Schema<IProduct>(
   { timestamps: true }
 );
 
+ProductSchema.index({ isDeleted: 1, isActive: 1, createdAt: -1 });
+ProductSchema.index({ isDeleted: 1, isActive: 1, category: 1 });
 ProductSchema.index({ "variants.sku": 1 }, { unique: true, sparse: true });
 ProductSchema.index({ name: "text", shortDescription: "text", tags: "text" });
 

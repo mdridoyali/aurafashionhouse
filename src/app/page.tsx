@@ -14,15 +14,14 @@ import {
 } from "lucide-react";
 import { connectDB } from "@/lib/db";
 import { Banner } from "@/models/Banner";
-import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
 import { Review } from "@/models/Review";
-import { getOrCreateStoreSettings } from "@/models/StoreSettings";
+import { getPublicTaxonomy, getRequestStoreSettings, PRODUCT_CARD_FIELDS } from "@/lib/storefront-data";
 import { serializeDoc } from "@/lib/format";
 import { HeroSlider, type BannerSlide } from "@/components/storefront/HeroSlider";
 import { HomeTabsSection } from "@/components/storefront/HomeTabsSection";
 import { ProductCarouselSection } from "@/components/storefront/ProductCarouselSection";
-import type { CategoryTileData, ProductCardData } from "@/types/store";
+import type { ProductCardData } from "@/types/store";
 
 import { HomeFaq } from "@/components/storefront/HomeFaq";
 
@@ -40,15 +39,12 @@ interface HomeReviewItem {
 async function getHomeData() {
   try {
     await connectDB();
-    const [banners, rawCategories, counts, allActiveProducts, recentReviews, settings] =
+    const [banners, taxonomy, allActiveProducts, recentReviews, settings] =
       await Promise.all([
         Banner.find({ isActive: true, placement: "hero" }).sort({ sortOrder: 1 }).lean(),
-        Category.find({ isActive: true, parent: null }).sort({ sortOrder: 1, name: 1 }).lean(),
-        Product.aggregate<{ _id: string; count: number }>([
-          { $match: { isDeleted: false, isActive: true } },
-          { $group: { _id: "$category", count: { $sum: 1 } } },
-        ]),
+        getPublicTaxonomy(),
         Product.find({ isDeleted: false, isActive: true })
+          .select(PRODUCT_CARD_FIELDS)
           .populate("category", "name slug")
           .sort({ createdAt: -1 })
           .limit(40)
@@ -58,17 +54,14 @@ async function getHomeData() {
           .sort({ createdAt: -1 })
           .limit(3)
           .lean(),
-        getOrCreateStoreSettings(),
+        getRequestStoreSettings(),
       ]);
 
-    const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
-    const visibleCategories = rawCategories
-      .map((c) => ({ ...c, productCount: countMap.get(c._id.toString()) ?? 0 }))
-      .filter((c) => c.productCount > 0);
+    const visibleCategories = taxonomy.categories.filter(c => !c.parent && (c.productCount ?? 0) > 0);
 
     return {
       banners: serializeDoc(banners) as unknown as BannerSlide[],
-      categories: serializeDoc(visibleCategories) as unknown as CategoryTileData[],
+      categories: visibleCategories,
       products: serializeDoc(allActiveProducts) as unknown as ProductCardData[],
       reviews: serializeDoc(recentReviews) as unknown as HomeReviewItem[],
       insideDhakaCharge: settings.insideDhakaCharge,

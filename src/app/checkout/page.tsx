@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { connectDB } from "@/lib/db";
 import { requireUserPage } from "@/lib/auth/session";
 import { User } from "@/models/User";
-import { getOrCreateStoreSettings } from "@/models/StoreSettings";
+import { getRequestStoreSettings } from "@/lib/storefront-data";
 import { serializeDoc } from "@/lib/format";
 import { CheckoutClient, type SavedAddressItem } from "@/components/storefront/CheckoutClient";
 import type { StoreSettingsPublic } from "@/types/store";
@@ -20,7 +20,7 @@ export default async function CheckoutPage() {
 
   const [userDoc, settings] = await Promise.all([
     User.findById(sessionUser.id).select("addresses name phone").lean(),
-    getOrCreateStoreSettings(),
+    getRequestStoreSettings(),
   ]);
 
   return (

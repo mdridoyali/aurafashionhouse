@@ -1,3 +1,4 @@
+import { invalidatePublicTaxonomy } from "@/lib/storefront-data";
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db";
 import { requireStaffForApi } from "@/lib/auth/session";
@@ -30,6 +31,7 @@ export async function POST(request: NextRequest) {
       slug: slugify(parsed.slug || parsed.name),
     });
 
+    invalidatePublicTaxonomy();
     return jsonOk({ brand }, 201);
   } catch (err) {
     return handleApiError(err);

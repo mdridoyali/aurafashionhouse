@@ -1,3 +1,4 @@
+import { invalidatePublicTaxonomy } from "@/lib/storefront-data";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -90,8 +91,8 @@ export async function GET(request: NextRequest) {
     else if (sortParam === "best_selling") sort = { soldCount: -1, createdAt: -1 };
     else if (sortParam === "rating") sort = { ratingAvg: -1, ratingCount: -1 };
 
-    const page = Math.max(1, Number(sp.get("page")) || 1);
-    const limit = Math.min(48, Math.max(1, Number(sp.get("limit")) || 12));
+    const page = Math.max(1, Math.floor(Number.isFinite(Number(sp.get("page"))) ? Number(sp.get("page")) : 1));
+    const limit = Math.min(48, Math.max(1, Math.floor(Number(sp.get("limit")) || 12)));
     const skip = (page - 1) * limit;
 
     const [products, total] = await Promise.all([
@@ -163,6 +164,7 @@ export async function POST(request: NextRequest) {
       await StockMovement.insertMany(movements);
     }
 
+    invalidatePublicTaxonomy();
     return jsonOk({ product }, 201);
   } catch (err) {
     return handleApiError(err);

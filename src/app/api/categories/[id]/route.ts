@@ -1,3 +1,4 @@
+import { invalidatePublicTaxonomy } from "@/lib/storefront-data";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -36,6 +37,7 @@ export async function PATCH(
     );
     if (!updated) return jsonError("Category not found", 404);
 
+    invalidatePublicTaxonomy();
     return jsonOk({ category: updated });
   } catch (err) {
     return handleApiError(err);
@@ -63,6 +65,7 @@ export async function DELETE(
     }
 
     await Category.deleteOne({ _id: id });
+    invalidatePublicTaxonomy();
     return jsonOk({ deleted: true });
   } catch (err) {
     return handleApiError(err);

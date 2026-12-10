@@ -1,3 +1,4 @@
+import { invalidatePublicTaxonomy } from "@/lib/storefront-data";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -18,6 +19,7 @@ export async function DELETE(
 
     await connectDB();
     await Brand.deleteOne({ _id: id });
+    invalidatePublicTaxonomy();
     return jsonOk({ deleted: true });
   } catch (err) {
     return handleApiError(err);

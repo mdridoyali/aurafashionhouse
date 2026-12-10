@@ -5,9 +5,10 @@ import { connectDB } from "@/lib/db";
 import { Product } from "@/models/Product";
 import { Category } from "@/models/Category";
 import { Brand } from "@/models/Brand";
+import { getPublicTaxonomy, PRODUCT_CARD_FIELDS } from "@/lib/storefront-data";
 import { serializeDoc } from "@/lib/format";
 import { ShopCatalogClient } from "@/components/storefront/ShopCatalogClient";
-import type { CategoryTileData, ProductCardData } from "@/types/store";
+import type { ProductCardData } from "@/types/store";
 
 export const metadata: Metadata = {
   title: "Shop All | AURA Fashion House",
@@ -83,35 +84,30 @@ export async function queryCatalogProducts(params: {
     else if (params.sort === "best_selling") sort = { soldCount: -1 };
     else if (params.sort === "rating") sort = { ratingAvg: -1 };
 
-    const page = Math.max(1, Number(params.page) || 1);
+    const page = Math.max(1, Math.floor(Number.isFinite(Number(params.page)) ? Number(params.page) : 1));
     const limit = 12;
 
-    const [products, total, categories, brands, counts] = await Promise.all([
+    const [products, total, taxonomy] = await Promise.all([
       Product.find(filter)
+        .select(PRODUCT_CARD_FIELDS)
         .populate("category", "name slug")
         .sort(sort)
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),
       Product.countDocuments(filter),
-      Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
-      Brand.find({ isActive: true }).sort({ name: 1 }).lean(),
-      Product.aggregate<{ _id: string; count: number }>([
-        { $match: { isDeleted: false, isActive: true } },
-        { $group: { _id: "$category", count: { $sum: 1 } } },
-      ]),
+      getPublicTaxonomy(),
     ]);
 
-    const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
-    const visibleCategories = categories.filter((c) => (countMap.get(c._id.toString()) ?? 0) > 0);
+    const visibleCategories = taxonomy.categories.filter(c => (c.productCount ?? 0) > 0);
 
     return {
       products: serializeDoc(products) as unknown as ProductCardData[],
       total,
       page,
       totalPages: Math.max(1, Math.ceil(total / limit)),
-      categories: serializeDoc(visibleCategories) as unknown as CategoryTileData[],
-      brands: serializeDoc(brands) as unknown as Array<{ _id: string; name: string; slug: string }>,
+      categories: visibleCategories,
+      brands: taxonomy.brands,
     };
   } catch {
     return {

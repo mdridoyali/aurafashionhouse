@@ -101,7 +101,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             src={hovered ? secondaryImg : primaryImg}
             alt={product.name}
             fill
-            sizes="(max-width: 768px) 50vw, 25vw"
+            sizes="(max-width: 1023px) 50vw, (max-width: 1279px) 25vw, 300px"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>

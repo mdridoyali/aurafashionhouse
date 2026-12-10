@@ -1,13 +1,13 @@
-import React from "react";
+import React, { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getPageUser } from "@/lib/auth/session";
 import { Product } from "@/models/Product";
 import { Review } from "@/models/Review";
 import { Order } from "@/models/Order";
-import { getOrCreateStoreSettings } from "@/models/StoreSettings";
+import { getRequestStoreSettings, PRODUCT_CARD_FIELDS } from "@/lib/storefront-data";
 import { serializeDoc } from "@/lib/format";
 import { env } from "@/lib/env";
 import {
@@ -19,16 +19,19 @@ import type { ProductCardData } from "@/types/store";
 
 export const dynamic = "force-dynamic";
 
+const getActiveProduct = cache(async (slug: string) => {
+  await connectDB();
+  return Product.findOne({ slug: slug.toLowerCase(), isDeleted: false, isActive: true })
+    .populate("category", "name slug").populate("brand", "name slug").lean();
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  await connectDB().catch(() => null);
-  const product = await Product.findOne({ slug: slug.toLowerCase(), isDeleted: false })
-    .lean()
-    .catch(() => null);
+  const product = await getActiveProduct(slug).catch(() => null);
 
   if (!product) return { title: "Product Not Found | AURA Fashion House" };
   return {
@@ -48,16 +51,7 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  await connectDB();
-
-  const product = await Product.findOne({
-    slug: slug.toLowerCase(),
-    isDeleted: false,
-    isActive: true,
-  })
-    .populate("category", "name slug")
-    .populate("brand", "name slug")
-    .lean();
+  const product = await getActiveProduct(slug);
 
   if (!product) notFound();
 
@@ -69,11 +63,12 @@ export default async function ProductPage({
       isDeleted: false,
       isActive: true,
     })
+      .select(PRODUCT_CARD_FIELDS)
       .populate("category", "name slug")
       .limit(4)
       .lean(),
-    getOrCreateStoreSettings(),
-    getCurrentUser(),
+    getRequestStoreSettings(),
+    getPageUser(),
   ]);
 
   let canReview = false;

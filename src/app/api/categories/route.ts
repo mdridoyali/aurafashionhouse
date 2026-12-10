@@ -1,3 +1,4 @@
+import { invalidatePublicTaxonomy } from "@/lib/storefront-data";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
       parent: parsed.parent ? new Types.ObjectId(parsed.parent) : null,
     });
 
+    invalidatePublicTaxonomy();
     return jsonOk({ category }, 201);
   } catch (err) {
     return handleApiError(err);
