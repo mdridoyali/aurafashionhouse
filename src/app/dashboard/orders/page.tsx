@@ -285,9 +285,11 @@ export default function DashboardOrdersPage() {
           }`}
         >
           All Orders
-          <span className="absolute -right-1.5 -top-1.5 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums" aria-label={`${orderCounts[""] ?? "Unknown"} orders`}>
-            {orderCounts[""] ?? "–"}
-          </span>
+          {(orderCounts[""] ?? 0) > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums" aria-label={`${orderCounts[""]} orders`}>
+              {orderCounts[""]}
+            </span>
+          )}
         </button>
         {ORDER_STATUS_SEQUENCE.map((status) => (
           <button
@@ -301,9 +303,11 @@ export default function DashboardOrdersPage() {
             }`}
           >
             {status}
-          <span className="absolute -right-1.5 -top-1.5 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums" aria-label={`${orderCounts[status] ?? "Unknown"} orders`}>
-            {orderCounts[status] ?? "–"}
-          </span>
+            {(orderCounts[status] ?? 0) > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums" aria-label={`${orderCounts[status]} orders`}>
+                {orderCounts[status]}
+              </span>
+            )}
           </button>
         ))}
       </div>
