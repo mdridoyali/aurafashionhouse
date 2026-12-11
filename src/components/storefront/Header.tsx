@@ -1,5 +1,6 @@
 "use client";
 
+import { NotificationBell } from "./NotificationBell";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -281,6 +282,7 @@ export function Header({
 
           <Link
             href="/cart"
+            onClick={e=>{if(!/^\/(dashboard|checkout|login|register|forgot-password|order-success)(\/|$)/.test(window.location.pathname)){e.preventDefault();window.dispatchEvent(new Event("aura:open-cart"));}}}
             className="relative p-2 text-neutral-800 hover:bg-neutral-100 rounded-full"
             aria-label="Shopping Bag"
           >
@@ -292,6 +294,7 @@ export function Header({
             )}
           </Link>
 
+          <NotificationBell key={user?.id || "guest"} />
           {user ? (
             <div className="relative group">
               <Link

@@ -1,0 +1,6 @@
+import {requireAdminPage} from "@/lib/auth/session";
+import {connectDB} from "@/lib/db";
+import {Supplier} from "@/models/BusinessRecords";
+import {BusinessRecordForm} from "@/components/dashboard/BusinessRecordForm";
+const labels=[{name:"name",label:"Supplier name"},{name:"contact",label:"Contact person"},{name:"phone",label:"Phone"},{name:"email",label:"Email",type:"email"},{name:"notes",label:"Notes"}];
+export default async function SuppliersPage(){await requireAdminPage();await connectDB();const rows=await Supplier.find().sort({name:1}).limit(200).lean();return <div className="space-y-5"><h1 className="text-2xl font-bold">Suppliers</h1><h2 className="font-semibold">Add supplier</h2><BusinessRecordForm kind="supplier" fields={labels}/><h2 className="font-semibold">Supplier directory (up to 200)</h2>{rows.map(r=><details key={String(r._id)} className="border rounded-xl p-4"><summary className="cursor-pointer font-medium">{r.name} · {r.active?"Active":"Archived"}</summary><BusinessRecordForm kind="supplier" id={String(r._id)} fields={[...labels.map(f=>({...f,value:String(r[f.name as "name"|"contact"|"phone"|"email"|"notes"]??"")})),{name:"active",label:"Active",value:r.active?1:0}]}/></details>)}</div>}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { StoreProviders } from "@/components/providers/StoreProviders";
+import { ShoppingTools } from "@/components/storefront/ShoppingTools";
 import { Header } from "@/components/storefront/Header";
 import { Footer } from "@/components/storefront/Footer";
 import { getPageUser } from "@/lib/auth/session";
@@ -90,6 +91,7 @@ export default async function RootLayout({
           <Header categories={categories} promoStripText={settings.promoStripText} />
           <main className="flex-1">{children}</main>
           <Footer settings={settings} />
+          <ShoppingTools threshold={settings.freeDeliveryThreshold} />
         </StoreProviders>
       </body>
     </html>

@@ -91,7 +91,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
 
   return (
     <div
-      className="group flex flex-col bg-white border border-neutral-200/80 rounded-xl overflow-hidden hover:border-neutral-400 transition-colors"
+      className="group flex flex-col bg-white border border-neutral-200/80 rounded-2xl overflow-hidden hover:border-neutral-400 hover:shadow-lg transition-all"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -147,7 +147,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           <button
             type="button"
             onClick={handleQuickAdd}
-            className="hidden sm:flex items-center justify-center gap-1.5 absolute inset-x-2.5 bottom-2.5 py-2 rounded-lg bg-neutral-950/90 hover:bg-neutral-950 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity"
+            className="flex items-center justify-center gap-1.5 absolute inset-x-2.5 bottom-2.5 py-2 rounded-lg bg-neutral-950/90 hover:bg-neutral-950 text-white text-xs font-medium opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 transition-opacity"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             Quick Add ({activeVariant.size})

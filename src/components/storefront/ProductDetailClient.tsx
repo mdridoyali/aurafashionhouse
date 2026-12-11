@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -61,6 +61,7 @@ export function ProductDetailClient({
 }) {
   const router = useRouter();
   const { addToCart, wishlistIds, toggleWishlist, toast } = useStore();
+  useEffect(()=>{try{const key="aura-recently-viewed";const prior=JSON.parse(localStorage.getItem(key)||"[]") as {slug:string;name:string}[];localStorage.setItem(key,JSON.stringify([{slug:product.slug,name:product.name},...prior.filter(x=>x.slug!==product.slug)].slice(0,8)))}catch{}},[product.slug,product.name]);
   const isWishlisted = wishlistIds.includes(product._id);
 
   const uniqueColors = useMemo(() => {
@@ -561,6 +562,7 @@ export function ProductDetailClient({
         </section>
       )}
 
+      <div className="md:hidden fixed bottom-[calc(64px+env(safe-area-inset-bottom))] inset-x-0 z-30 bg-white border-t p-3 flex gap-2 items-center shadow-lg"><span className="font-semibold text-sm">{formatBDT(price)}</span><button disabled={stock<1} onClick={()=>void handleAddToCart(false)} className="flex-1 bg-neutral-950 text-white rounded-full py-3 text-sm disabled:opacity-40">Add to bag</button><button disabled={stock<1} onClick={()=>void handleAddToCart(true)} className="flex-1 bg-[#c2410c] text-white rounded-full py-3 text-sm disabled:opacity-40">Buy now</button></div><div className="h-16 md:hidden"/>
       {/* Size Guide Modal */}
       {sizeGuideOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

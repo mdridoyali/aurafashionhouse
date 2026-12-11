@@ -1,3 +1,4 @@
+import { RecentlyViewed } from "@/components/storefront/RecentlyViewed";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -100,33 +101,6 @@ const FABRIC_PILLARS = [
   },
 ];
 
-const FALLBACK_REVIEWS: HomeReviewItem[] = [
-  {
-    _id: "curated-1",
-    userName: "Tanvir Ahmed • Banani, Dhaka",
-    rating: 5,
-    title: "Heavyweight fabric feels premium",
-    comment:
-      "The 220 GSM tee holds its neckline after multiple washes. Next-day delivery inside Dhaka was smooth.",
-  },
-  {
-    _id: "curated-2",
-    userName: "Sadia Islam • Chattogram",
-    rating: 5,
-    title: "Verified bKash checkout was effortless",
-    comment:
-      "Ordered two polo shirts for my brother. Packaging was neat and sizing matched the chart accurately.",
-  },
-  {
-    _id: "curated-3",
-    userName: "Rafiqul Hasan • Uttara, Dhaka",
-    rating: 5,
-    title: "Great fit and easy size exchange",
-    comment:
-      "Swapped M to L seamlessly within 48 hours. Easily one of the cleanest local menswear brands.",
-  },
-];
-
 export default async function HomePage() {
   const { banners, categories, products, reviews, insideDhakaCharge, outsideDhakaCharge } =
     await getHomeData();
@@ -146,11 +120,15 @@ export default async function HomePage() {
     items: products.filter((p) => p.category?.slug === cat.slug).slice(0, 4),
   }));
 
-  const displayReviews = reviews.length > 0 ? reviews : FALLBACK_REVIEWS;
+  const displayReviews = reviews;
 
   return (
     <div>
       <HeroSlider banners={banners} />
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <div className="grid lg:grid-cols-2 gap-6 items-stretch"><div className="bg-[#f5f1eb] rounded-3xl p-8 sm:p-12 flex flex-col justify-center"><p className="uppercase tracking-[.25em] text-xs font-semibold text-[#c2410c]">The everyday edit</p><h1 className="text-4xl sm:text-5xl font-semibold tracking-tight mt-4">Dress well.<br/>Feel like yourself.</h1><p className="mt-5 text-neutral-600 leading-relaxed max-w-md">Discover everyday essentials, versatile layers and effortless combinations. Explore the collection, find your fit and build a wardrobe for every day.</p><Link href="/shop" className="mt-7 self-start bg-neutral-950 text-white px-6 py-3 rounded-full text-sm font-semibold">Explore the collection →</Link></div><div className="grid grid-cols-2 gap-3">{products.slice(0,2).map(p=><Link key={p._id} href={`/products/${p.slug}`} className="relative min-h-64 rounded-3xl overflow-hidden bg-neutral-100 group"><Image src={p.images[0]?.url||"/images/placeholder-garment.svg"} alt={p.name} fill sizes="(max-width:1024px) 50vw, 25vw" className="object-cover group-hover:scale-105 transition-transform duration-500"/><span className="absolute bottom-0 inset-x-0 bg-black/60 text-white p-4 text-sm font-semibold">{p.name} →</span></Link>)}</div></div>
+        <div className="grid sm:grid-cols-3 gap-3 mt-6">{[{title:"Find your fit",text:"Explore available sizes and product-specific measurement guides.",href:"/shop"},{title:"Shop the latest",text:"Discover newly added pieces and refresh your everyday wardrobe.",href:"/shop?newArrival=true"},{title:"Shop with confidence",text:"Learn about delivery, payment and size exchange before ordering.",href:"/faq"}].map(x=><Link key={x.title} href={x.href} className="border border-neutral-200 rounded-2xl p-5 hover:border-neutral-900 transition"><h2 className="font-semibold">{x.title} →</h2><p className="mt-2 text-sm text-neutral-600">{x.text}</p></Link>)}</div>
+      </section>
 
       {/* Trust & Delivery Strip */}
       <section className="border-b border-neutral-200 bg-neutral-50">
@@ -384,6 +362,7 @@ export default async function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {displayReviews.length===0 && <p className="text-sm text-neutral-500">Customer reviews will appear here after approval.</p>}
           {displayReviews.map((rev) => (
             <div
               key={rev._id}
@@ -414,6 +393,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <RecentlyViewed />
       <HomeFaq inside={insideDhakaCharge} outside={outsideDhakaCharge} />
 
       {/* Pre-Footer Order & Delivery Callout */}

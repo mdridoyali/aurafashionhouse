@@ -18,6 +18,10 @@ import {
 import type { UserRole } from "@/lib/auth/rbac";
 
 const NAV_ITEMS = [
+  { href: "/dashboard/accounting", label: "P&L Worksheet", icon: BarChart3, adminOnly: true },
+  { href: "/dashboard/suppliers", label: "Suppliers", icon: Boxes, adminOnly: true },
+  { href: "/dashboard/crm", label: "Customer CRM", icon: Users, adminOnly: true },
+  { href: "/dashboard/business", label: "Business & Expenses", icon: BarChart3, adminOnly: true },
   { href: "/dashboard", label: "Analytics", icon: BarChart3, adminOnly: false },
   { href: "/dashboard/orders", label: "Orders & Payments", icon: ShoppingCart, adminOnly: false },
   { href: "/dashboard/products", label: "Products", icon: Box, adminOnly: false },

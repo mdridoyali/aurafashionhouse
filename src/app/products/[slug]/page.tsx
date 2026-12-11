@@ -1,3 +1,4 @@
+import {FrequentlyBought} from "@/components/storefront/FrequentlyBought";
 import React, { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -37,6 +38,7 @@ export async function generateMetadata({
   return {
     title: `${product.name} | AURA Fashion House`,
     description: product.shortDescription,
+    alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
       title: `${product.name} | AURA Fashion House`,
       description: product.shortDescription,
@@ -114,7 +116,7 @@ export default async function ProductPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
       />
       <ProductDetailClient
         product={serializeDoc(product) as unknown as ProductDetailData}
@@ -124,6 +126,7 @@ export default async function ProductPage({
         insideDhakaCharge={settings.insideDhakaCharge}
         outsideDhakaCharge={settings.outsideDhakaCharge}
       />
+      <React.Suspense fallback={null}><FrequentlyBought productId={String(product._id)}/></React.Suspense>
     </>
   );
 }

@@ -74,7 +74,7 @@ export function StoreProviders({
   const loadAuthenticatedState = useCallback(async () => {
     const guestItems = readGuestCart();
     if (guestItems.length > 0) {
-      await fetch("/api/cart/merge", {
+      const mergeResponse = await fetch("/api/cart/merge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -84,8 +84,8 @@ export function StoreProviders({
             quantity: i.quantity,
           })),
         }),
-      }).catch(() => {});
-      window.localStorage.removeItem(GUEST_CART_KEY);
+      }).catch(() => null);
+      if (mergeResponse?.ok) window.localStorage.removeItem(GUEST_CART_KEY);
     }
 
     const [cartRes, wishRes] = await Promise.all([
